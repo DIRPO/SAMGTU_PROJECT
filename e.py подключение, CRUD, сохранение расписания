@@ -1,0 +1,83 @@
+[33mcommit cd1a620ea17b22553ed1798ea0fb9574f52f681b[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m
+Author: Nagumanov Timur <floxyyy11@gmail.com>
+Date:   Tue Dec 1 14:11:05 2026 +0400
+
+    Удалена C#-версия проекта, заменяется Python-версией
+
+ PlanPro.exe                                        | Bin [31m37376[m -> [32m0[m bytes
+ PlanPro/.vs/PlanPro.csproj.dtbcache.json           |   1 [31m-[m
+ .../6c5f66a8-21ad-44b8-a5af-cc2d40986f18.vsidx     | Bin [31m22345[m -> [32m0[m bytes
+ .../994024c1-6091-45de-a227-be877de9385c.vsidx     | Bin [31m16102[m -> [32m0[m bytes
+ .../ae3c07a4-de75-4ec1-9ed1-2806347f2b1f.vsidx     | Bin [31m13113[m -> [32m0[m bytes
+ .../b7973322-204b-48c7-be4a-aa0d38c0c08b.vsidx     | Bin [31m13383[m -> [32m0[m bytes
+ .../e17e3fe0-e26a-4607-8dc5-5da6024f1e8f.vsidx     | Bin [31m10832[m -> [32m0[m bytes
+ PlanPro/.vs/PlanPro.slnx/v18/.suo                  | Bin [31m67072[m -> [32m0[m bytes
+ .../PlanPro.slnx/v18/DocumentLayout.backup.json    | 133 [31m-----[m
+ PlanPro/.vs/PlanPro.slnx/v18/DocumentLayout.json   | 133 [31m-----[m
+ PlanPro/App.config                                 |   6 [31m-[m
+ PlanPro/MainForm.cs                                | 223 [31m---------[m
+ PlanPro/Models.cs                                  | 115 [31m-----[m
+ PlanPro/OrderForm.cs                               | 231 [31m---------[m
+ PlanPro/PlanPro.csproj                             |  88 [31m----[m
+ PlanPro/PlanPro.slnx                               |   3 [31m-[m
+ PlanPro/ProductForm.cs                             | 335 [31m-------------[m
+ PlanPro/Program.cs                                 |  16 [31m-[m
+ PlanPro/Properties/AssemblyInfo.cs                 |  33 [31m--[m
+ PlanPro/Properties/Resources.Designer.cs           |  71 [31m---[m
+ PlanPro/Properties/Resources.resx                  | 117 [31m-----[m
+ PlanPro/Properties/Settings.Designer.cs            |  30 [31m--[m
+ PlanPro/Properties/Settings.settings               |   7 [31m-[m
+ PlanPro/ResourceForm.cs                            | 232 [31m---------[m
+ PlanPro/Sheduler.cs                                | 106 [31m----[m
+ PlanPro/bin/Debug/PlanPro.exe                      | Bin [31m37376[m -> [32m0[m bytes
+ PlanPro/bin/Debug/PlanPro.exe.config               |   6 [31m-[m
+ PlanPro/bin/Debug/PlanPro.pdb                      | Bin [31m85504[m -> [32m0[m bytes
+ ...TFramework,Version=v4.7.2.AssemblyAttributes.cs |   4 [31m-[m
+ .../DesignTimeResolveAssemblyReferences.cache      | Bin [31m205[m -> [32m0[m bytes
+ .../DesignTimeResolveAssemblyReferencesInput.cache | Bin [31m2245[m -> [32m0[m bytes
+ .../Debug/PlanPro.Properties.Resources.resources   | Bin [31m180[m -> [32m0[m bytes
+ .../Debug/PlanPro.csproj.AssemblyReference.cache   | Bin [31m6030[m -> [32m0[m bytes
+ .../Debug/PlanPro.csproj.CoreCompileInputs.cache   |   1 [31m-[m
+ .../obj/Debug/PlanPro.csproj.FileListAbsolute.txt  |   9 [31m-[m
+ .../Debug/PlanPro.csproj.GenerateResource.cache    | Bin [31m84[m -> [32m0[m bytes
+ PlanPro/obj/Debug/PlanPro.exe                      | Bin [31m37376[m -> [32m0[m bytes
+ PlanPro/obj/Debug/PlanPro.pdb                      | Bin [31m85504[m -> [32m0[m bytes
+ planpro_py/.gitignore                              |  16 [32m+[m
+ planpro_py/README.md                               |  68 [32m+++[m
+ planpro_py/build_exe.bat                           |  15 [32m+[m
+ planpro_py/config/db_config.example.ini            |   7 [32m+[m
+ planpro_py/data/large/operations.csv               |  23 [32m+[m
+ planpro_py/data/large/orders.csv                   |  31 [32m++[m
+ planpro_py/data/large/products.csv                 |   7 [32m+[m
+ planpro_py/data/large/resources.csv                |   7 [32m+[m
+ planpro_py/data/medium/operations.csv              |  18 [32m+[m
+ planpro_py/data/medium/orders.csv                  |  16 [32m+[m
+ planpro_py/data/medium/products.csv                |   6 [32m+[m
+ planpro_py/data/medium/resources.csv               |   7 [32m+[m
+ planpro_py/data/operations.csv                     |  12 [32m+[m
+ planpro_py/data/orders.csv                         |  11 [32m+[m
+ planpro_py/data/products.csv                       |   4 [32m+[m
+ planpro_py/data/resources.csv                      |   6 [32m+[m
+ planpro_py/data/small/operations.csv               |  12 [32m+[m
+ planpro_py/data/small/orders.csv                   |   6 [32m+[m
+ planpro_py/data/small/products.csv                 |   4 [32m+[m
+ planpro_py/data/small/resources.csv                |   7 [32m+[m
+ planpro_py/database.py                             | 534 [32m+++++++++++++++++++++[m
+ planpro_py/experiment.py                           |  57 [32m+++[m
+ planpro_py/generate_datasets.py                    |  82 [32m++++[m
+ planpro_py/gui.py                                  | 504 [32m+++++++++++++++++++[m
+ planpro_py/main.py                                 | 151 [32m++++++[m
+ planpro_py/models.py                               |  94 [32m++++[m
+ planpro_py/reports.py                              |  51 [32m++[m
+ planpro_py/requirements.txt                        |   1 [32m+[m
+ planpro_py/results/comparison.csv                  |  16 [32m+[m
+ planpro_py/results/comparison.md                   |  17 [32m+[m
+ planpro_py/results/conclusions.md                  |  15 [32m+[m
+ planpro_py/schedule.csv                            |  38 [32m++[m
+ planpro_py/scheduler.py                            | 128 [32m+++++[m
+ planpro_py/setup.py                                |  43 [32m++[m
+ planpro_py/sql/create_tables.sql                   |  56 [32m+++[m
+ planpro_py/sql/queries.sql                         |  37 [32m++[m
+ planpro_py/sql/seed_data.sql                       |  43 [32m++[m
+ planpro_py/start.bat                               |  14 [32m+[m
+ 76 files changed, 2164 insertions(+), 1900 deletions(-)
