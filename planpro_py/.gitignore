@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+venv/
+.venv/
+env/
+config/db_config.ini
+.idea/
+.vscode/
+
+# сборка exe
+build/
+dist/
+*.spec
+
+# выгрузки, создаваемые приложением
+export/
