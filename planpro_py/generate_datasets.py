@@ -32,8 +32,8 @@ DURATIONS = [30, 45, 60, 75, 90, 120, 150]
 
 
 def _write(path: Path, header, rows):
-    with open(path, "w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f, lineterminator="\n")
+    with open(path, "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f, delimiter=";", lineterminator="\r\n")
         w.writerow(header)
         w.writerows(rows)
 

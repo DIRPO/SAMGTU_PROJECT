@@ -62,17 +62,20 @@ def build_schedule(resources: List[Resource],
                    operations_by_product: Dict[int, List[Operation]],
                    orders: List[Order],
                    rule: str,
-                   plan_start: datetime) -> List[ScheduleItem]:
+                   plan_start: datetime,
+                   preserve_order: bool = False) -> List[ScheduleItem]:
     """Строит расписание конструктивной эвристикой.
 
     Заказы обрабатываются в порядке правила; каждая операция ставится на тот ресурс
     нужного типа, на котором она закончится раньше всего. Операции заказа идут строго
-    по порядку (seq). Длительность операции относится к заказу целиком.
+    по порядку (seq). Длительность операции в техпроцессе задана на 1 изделие, поэтому операция заказа
+    длится duration_min * qty (вся партия проходит операцию на одном ресурсе).
     """
     free_at: Dict[int, datetime] = {r.id: plan_start for r in resources}
     items: List[ScheduleItem] = []
 
-    for order in sort_orders(orders, rule):
+    ordered = list(orders) if preserve_order else sort_orders(orders, rule)
+    for order in ordered:
         ops = sorted(operations_by_product.get(order.product_id, []), key=lambda o: o.seq)
         current = plan_start
         if order.earliest_start and order.earliest_start > current:
@@ -88,7 +91,7 @@ def build_schedule(resources: List[Resource],
             best = None  # (конец, начало, ресурс)
             for r in candidates:
                 start = _snap_to_work_time(max(current, free_at[r.id]))
-                end = _add_work_minutes(start, op.duration_min)
+                end = _add_work_minutes(start, op.duration_min * order.qty)
                 if best is None or end < best[0]:
                     best = (end, start, r)
 
@@ -126,3 +129,45 @@ def evaluate_schedule(items: List[ScheduleItem], orders: List[Order]) -> Evaluat
 
     makespan = max((it.end for it in items), default=None)
     return Evaluation(round(total_penalty, 2), late_orders, round(max_late, 2), makespan)
+
+
+# ---------------------------------------------------------------- simulated annealing
+import math
+import random
+import time
+
+
+def plan(order_list, resource_list, operations_by_product, plan_start,
+         rule="EDD", max_iterations=500, time_limit_seconds=2.0,
+         initial_temperature=1000.0, cooling_rate=0.97, seed=42):
+    """Базовая имитация отжига: оптимизирует перестановку заказов по взвешенному штрафу.
+
+    Останавливается при достижении max_iterations ИЛИ time_limit_seconds.
+    Возвращает расписание и метаданные поиска.
+    """
+    if not order_list:
+        return [], {"iterations": 0, "elapsed_seconds": 0.0, "penalty": 0.0}
+    rng = random.Random(seed)
+    started = time.perf_counter()
+    current_order = sort_orders(order_list, rule)
+    current_items = build_schedule(resource_list, operations_by_product, current_order, rule, plan_start, preserve_order=True)
+    current_score = evaluate_schedule(current_items, order_list).total_penalty
+    best_order, best_items, best_score = list(current_order), current_items, current_score
+    temperature = max(float(initial_temperature), 1e-9)
+    iterations = 0
+    while iterations < max(1, int(max_iterations)) and time.perf_counter() - started < max(0.01, float(time_limit_seconds)):
+        candidate = list(current_order)
+        if len(candidate) > 1:
+            i, j = rng.sample(range(len(candidate)), 2)
+            candidate[i], candidate[j] = candidate[j], candidate[i]
+        candidate_items = build_schedule(resource_list, operations_by_product, candidate, rule, plan_start, preserve_order=True)
+        candidate_score = evaluate_schedule(candidate_items, order_list).total_penalty
+        delta = candidate_score - current_score
+        if delta <= 0 or rng.random() < math.exp(-delta / max(temperature, 1e-9)):
+            current_order, current_items, current_score = candidate, candidate_items, candidate_score
+        if candidate_score < best_score:
+            best_order, best_items, best_score = candidate, candidate_items, candidate_score
+        temperature *= min(max(float(cooling_rate), 0.0001), 0.999999)
+        iterations += 1
+    elapsed = time.perf_counter() - started
+    return best_items, {"iterations": iterations, "elapsed_seconds": round(elapsed, 4), "penalty": best_score}

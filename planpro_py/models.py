@@ -47,7 +47,7 @@ class Order:
     earliest_start: Optional[datetime] = None
     status: str = "Новый"
     product_name: str = ""
-    total_minutes: int = 0                       # суммарная длительность техпроцесса
+    total_minutes: int = 0                       # длительность техпроцесса всего заказа (на 1 шт. * qty)
 
     @property
     def label(self) -> str:

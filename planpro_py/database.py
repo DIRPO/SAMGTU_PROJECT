@@ -191,12 +191,12 @@ def delete_operation(operation_id: int) -> int:
 # =============================================================== заказы (CRUD)
 _ORDERS_SQL = """
     SELECT z.id_zakaza, z.zakazchik, z.id_izdeliya, z.kolichestvo, z.srok, z.ves,
-           z.ne_ranshe, z.status, i.nazvanie, COALESCE(SUM(o.dlitelnost_min), 0)
+           z.ne_ranshe, z.status, i.nazvanie, COALESCE(SUM(o.dlitelnost_min), 0) * z.kolichestvo
     FROM zakazy z
     JOIN izdeliya i ON i.id_izdeliya = z.id_izdeliya
     LEFT JOIN operatsii o ON o.id_izdeliya = z.id_izdeliya
     {where}
-    GROUP BY z.id_zakaza, i.nazvanie
+    GROUP BY z.id_zakaza, z.kolichestvo, i.nazvanie
     ORDER BY z.id_zakaza
 """
 
@@ -230,14 +230,19 @@ def update_order(order_id: int, customer: str, product_id: int, qty: int, deadli
 
 
 def delete_order(order_id: int) -> int:
-    return _execute("DELETE FROM zakazy WHERE id_zakaza=%s", (order_id,))
+    return delete_orders([order_id])
 
 
 def delete_orders(order_ids: List[int]) -> int:
     """Удаляет сразу несколько заказов одной транзакцией. Возвращает, сколько удалено."""
     if not order_ids:
         return 0
-    return _execute("DELETE FROM zakazy WHERE id_zakaza = ANY(%s)", (list(order_ids),))
+    with get_connection() as conn, conn.cursor() as cur:
+        cur.execute("DELETE FROM zakazy WHERE id_zakaza = ANY(%s)", (list(order_ids),))
+        deleted = cur.rowcount
+        # счётчик id ставим на MAX(id)+1: если заказов не осталось — нумерация начнётся с 1
+        _fix_sequence(cur, "zakazy", "id_zakaza")
+        return deleted
 
 
 # =============================================================== расписание
@@ -347,7 +352,10 @@ def _read_file(path: Path, required_cols: List[str], parse_row):
         print(f"[CSV] {path.name}: файл не найден — пропущен")
         return result
     with open(path, newline="", encoding="utf-8-sig") as f:
-        reader = csv.DictReader(f)
+        first = f.readline()
+        f.seek(0)
+        delim = ";" if first.count(";") > first.count(",") else ","   # поддерживаем оба разделителя
+        reader = csv.DictReader(f, delimiter=delim)
         missing = [c for c in required_cols if c not in (reader.fieldnames or [])]
         if missing:
             print(f"[CSV] {path.name}: отсутствует обязательная колонка {', '.join(missing)} — файл пропущен")
@@ -408,7 +416,7 @@ def read_csv_dataset(data_dir=DEFAULT_DATA_DIR) -> CsvDataset:
         totals[op.product_id] = totals.get(op.product_id, 0) + op.duration_min
     names = {p.id: p.name for p in ds.products}
     for o in ds.orders:
-        o.total_minutes = totals.get(o.product_id, 0)
+        o.total_minutes = totals.get(o.product_id, 0) * o.qty
         o.product_name = names.get(o.product_id, "")
     return ds
 
@@ -487,6 +495,19 @@ def init_db(data_dir=DEFAULT_DATA_DIR) -> Dict[str, int]:
         _execute(CREATE_SCRIPT.read_text(encoding="utf-8"))
     # база, созданная старой версией скрипта, получает недостающую колонку
     _execute("ALTER TABLE schedule_item ADD COLUMN IF NOT EXISTS sotrudnik VARCHAR(100)")
+    # триггер на уровне БД: после любого удаления заказов номера продолжаются с MAX(id)+1
+    # (при пустой таблице — с 1), даже если удаление выполнено не из приложения (pgAdmin, psql)
+    _execute("""
+        CREATE OR REPLACE FUNCTION zakazy_sync_seq() RETURNS trigger AS $$
+        BEGIN
+            PERFORM setval(pg_get_serial_sequence('zakazy', 'id_zakaza'),
+                           COALESCE((SELECT MAX(id_zakaza) FROM zakazy), 0) + 1, false);
+            RETURN NULL;
+        END $$ LANGUAGE plpgsql;
+        DROP TRIGGER IF EXISTS trg_zakazy_sync_seq ON zakazy;
+        CREATE TRIGGER trg_zakazy_sync_seq AFTER DELETE OR TRUNCATE ON zakazy
+            FOR EACH STATEMENT EXECUTE FUNCTION zakazy_sync_seq();
+    """)
     loaded = init_from_csv(data_dir)
     if loaded:
         print("[БД] Загружено из CSV: " + ", ".join(f"{t}={n}" for t, n in loaded.items()))
@@ -497,15 +518,15 @@ def init_db(data_dir=DEFAULT_DATA_DIR) -> Dict[str, int]:
 def write_csv_dataset(dataset: CsvDataset, data_dir) -> Dict[str, int]:
     """Записывает комплект CSV (resources, products, operations, orders) в папку.
 
-    Формат тот же, что читает read_csv_dataset: UTF-8, разделитель «,», первая строка — заголовки,
+    Формат читает read_csv_dataset: UTF-8 с BOM, разделитель «;» (для Excel), первая строка — заголовки,
     дата «ГГГГ-ММ-ДД ЧЧ:ММ». Папка создаётся, если её нет. Возвращает {файл: число строк}.
     """
     d = Path(data_dir)
     d.mkdir(parents=True, exist_ok=True)
 
     def write(name, header, rows):
-        with open(d / name, "w", newline="", encoding="utf-8") as f:
-            w = csv.writer(f, lineterminator="\n")
+        with open(d / name, "w", newline="", encoding="utf-8-sig") as f:   # BOM — чтобы Excel узнал UTF-8
+            w = csv.writer(f, delimiter=";", lineterminator="\r\n")
             w.writerow(header)
             w.writerows(rows)
         return len(rows)
